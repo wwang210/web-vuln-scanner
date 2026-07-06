@@ -39,7 +39,6 @@ def scan(session: requests.Session, endpoints: list[dict], delay: float = 0.2) -
         checked_urls.add(url)
 
         parsed = urlparse(url)
-        origin_host = f"{parsed.scheme}://{parsed.netloc}"
 
         # --- Check 1 + 2: wildcard+credentials and origin reflection ---
         # Both checks share the same probe requests, so we combine them into

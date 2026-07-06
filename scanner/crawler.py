@@ -3,7 +3,6 @@ Crawls a target site to discover in-scope URLs and forms.
 Stays within the same origin to avoid accidentally probing third-party hosts.
 """
 
-import re
 import time
 from collections import deque
 from urllib.parse import urljoin, urlparse, urldefrag, parse_qs
@@ -107,8 +106,15 @@ class Crawler:
             for form in self._extract_forms(soup, url):
                 self.endpoints.append(form)
 
-        # Also add bare visited URLs (no params) so other checks (CORS, etc.) see them
+        # Also add bare visited URLs (no params) so other checks (CORS, etc.) see them.
+        # Strip the query string and de-duplicate by path so a URL like /search?q=hi
+        # doesn't get scanned separately from its base /search endpoint.
+        seen_bare: set[str] = set()
         for url in self.visited:
-            self.endpoints.append({"url": url, "method": "GET", "params": {}, "data": {}})
+            parsed = urlparse(urldefrag(url)[0])
+            clean = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+            if clean not in seen_bare:
+                seen_bare.add(clean)
+                self.endpoints.append({"url": clean, "method": "GET", "params": {}, "data": {}})
 
         return self.endpoints
